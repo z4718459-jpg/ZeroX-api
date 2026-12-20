@@ -1,0 +1,59 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><title>ZeroX API</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--fg:#000}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--fg:#fff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Sarabun,sans-serif}
+.px{font-family:'Press Start 2P','Sarabun',monospace;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:16px}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:4px solid var(--fg);padding-bottom:12px;margin-bottom:20px}
+header h1{font-size:18px;margin:0;flex:1}
+button,input,textarea{font:inherit;color:var(--fg);background:var(--bg);border:3px solid var(--fg);border-radius:0;padding:8px 10px}
+button{font-family:'Press Start 2P','Sarabun',monospace;font-size:11px;cursor:pointer;box-shadow:3px 3px 0 var(--fg)}
+button:active{transform:translate(3px,3px);box-shadow:none}
+button.on,button:hover{background:var(--fg);color:var(--bg)}
+input,textarea{width:100%;margin:4px 0 12px}textarea{min-height:200px;font-family:ui-monospace,monospace;font-size:13px}
+label{font-weight:600}.card{border:3px solid var(--fg);padding:12px;margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card b{flex:1;min-width:120px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.row input{width:90px;margin:0}code{display:block;border:3px dashed var(--fg);padding:8px;word-break:break-all;font-size:12px;margin:8px 0}
+h2{font-size:14px;margin:20px 0 12px}.err{border:3px solid var(--fg);padding:8px;margin-bottom:12px}
+:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+</style></head><body><main id="app"></main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const D={th:{login:'เข้าสู่ระบบ',reg:'สมัครสมาชิก',user:'ชื่อผู้ใช้',pass:'รหัสผ่าน',out:'ออก',proj:'โปรเจกต์',all:'ดูของทุกคน',mine:'ของฉัน',new:'+ สร้างสคริป',edit:'แก้ไข',empty:'ยังไม่มีสคริป กด "สร้างสคริป" เพื่อเริ่ม',name:'ชื่อสคริป',img:'ไอดีรูปภาพ',src:'ซอสโค้ด (Lua)',kl:'Keyless (ไม่ต้องใส่คีย์)',save:'ซิม (บันทึกและอัปเดต)',del:'ลบสคริป',back:'กลับ',saved:'อัปเดตแล้ว',ld:'โหลดเดอร์',copy:'คัดลอก',copied:'คัดลอกแล้ว',keys:'คีย์',amt:'จำนวน',qty:'จำนวนคีย์',h:'ชั่วโมง',d:'วัน',y:'ปี',perm:'ถาวร',mk:'สร้างคีย์',perma:'ถาวร',exp:'หมด',rm:'ลบ',conf:'ลบจริงไหม?',wrong:'ชื่อหรือรหัสผ่านไม่ถูกต้อง',exists:'ชื่อนี้ถูกใช้แล้ว',invalid:'ชื่อ 3-20 ตัว (a-z 0-9 . _ -) และรหัสอย่างน้อย 4 ตัว',owner:'เจ้าของ'},
+en:{login:'Log in',reg:'Sign up',user:'Username',pass:'Password',out:'Log out',proj:'Projects',all:'View everyone',mine:'Mine only',new:'+ New script',edit:'Edit',empty:'No scripts yet. Press "New script" to start.',name:'Script name',img:'Image ID',src:'Source code (Lua)',kl:'Keyless (no key prompt)',save:'Sim (save & update)',del:'Delete script',back:'Back',saved:'Updated',ld:'Loader',copy:'Copy',copied:'Copied',keys:'Keys',amt:'Amount',qty:'Key count',h:'Hours',d:'Days',y:'Years',perm:'Permanent',mk:'Create keys',perma:'Permanent',exp:'Expires',rm:'Delete',conf:'Delete for real?',wrong:'Wrong username or password',exists:'Username already taken',invalid:'Name 3-20 chars (a-z 0-9 . _ -), password 4+ chars',owner:'Owner'}};
+let L=localStorage.l||'th',tok=localStorage.t||'',nm=localStorage.n||'',adm=0,all=0,P=[],cur=null,unit='d',K=[],msg='';
+const t=k=>D[L][k]||k;
+async function api(r,b){const x=await fetch('/api/'+r,{method:'POST',headers:{Authorization:tok,'Content-Type':'application/json'},body:JSON.stringify(b||{})});const j=await x.json();if(!x.ok){if(x.status==401&&tok&&r!=='login'){out();}throw j.e||'error'}return j}
+const out=()=>{tok='';localStorage.t='';draw()};
+const lang=()=>{L=L=='th'?'en':'th';localStorage.l=L;document.documentElement.lang=L;draw()};
+const bar=()=>`<header><h1 class="px">ZEROX API</h1><button onclick="lang()">${L=='th'?'EN':'TH'}</button>${tok?`<span>${esc(nm)}</span><button onclick="out()">${t('out')}</button>`:''}</header>`;
+const note=()=>msg?`<div class="err">${esc(msg)}</div>`:'';
+async function draw(){let h=bar()+note();msg='';
+ if(!tok)h+=`<label>${t('user')}</label><input id=u autocomplete=username><label>${t('pass')}</label><input id=p type=password autocomplete=current-password><div class=row><button onclick="auth('login')">${t('login')}</button><button onclick="auth('register')">${t('reg')}</button></div>`;
+ else if(cur===null){try{const j=await api('projects',{all});P=j.list;adm=j.admin}catch(e){return}
+  h+=`<div class=row><h2 class=px style="flex:1;margin:0">${t('proj')}</h2>${adm?`<button class="${all?'on':''}" onclick="all=!all;draw()">${all?t('mine'):t('all')}</button>`:''}<button onclick="open_({})">${t('new')}</button></div>`;
+  h+=P.length?P.map(p=>`<div class=card><b>${esc(p.name)}${adm&&all?` <small>(${t('owner')}: ${esc(p.owner)})</small>`:''}</b><button onclick="open_('${p.id}')">${t('edit')}</button></div>`).join(''):`<p>${t('empty')}</p>`}
+ else{const p=cur;h+=`<button onclick="cur=null;draw()">← ${t('back')}</button><h2 class=px>${esc(p.name||t('new'))}</h2>
+  <label>${t('name')}</label><input id=n value="${esc(p.name)}"><label>${t('img')}</label><input id=i inputmode=numeric value="${esc(p.img)}">
+  <label><input id=k type=checkbox style="width:auto;margin-right:8px" ${p.keyless?'checked':''}>${t('kl')}</label><br><br>
+  <label>${t('src')}</label><textarea id=s spellcheck=false>${esc(p.src)}</textarea>
+  <div class=row><button onclick="save()">${t('save')}</button>${p.id?`<button onclick="rm()">${t('del')}</button>`:''}</div>`;
+  if(p.id){const u=location.origin+'/api/loader?api='+p.id,ld=`loadstring(game:HttpGet("${u}"))()`;
+   h+=`<h2 class=px>${t('ld')}</h2><code id=ld>${esc(ld)}</code><button onclick="cp()">${t('copy')}</button><h2 class=px>${t('keys')}</h2>
+   <div class=row><input id=a type=number min=1 value=1 title="${t('amt')}">${['h','d','y','perm'].map(x=>`<button class="${unit==x?'on':''}" onclick="unit='${x}';draw2()">${t(x)}</button>`).join('')}<input id=q type=number min=1 max=50 value=1 title="${t('qty')}"><button onclick="mk()">${t('mk')}</button></div>
+   ${K.map(k=>`<div class=card><b style="font-family:monospace">${k.key}</b><span>${k.exp?t('exp')+' '+new Date(k.exp).toLocaleString():t('perma')}</span><button onclick="rk('${k.key}')">${t('rm')}</button></div>`).join('')}`}}
+ $('#app').innerHTML=h}
+const keep=()=>cur&&({...cur,name:$('#n').value,img:$('#i').value,keyless:$('#k').checked,src:$('#s').value});
+const draw2=()=>{cur=keep();draw()};
+async function auth(r){try{const j=await api(r,{name:$('#u').value,pass:$('#p').value});tok=j.token;nm=j.name;localStorage.t=tok;localStorage.n=nm;draw()}catch(e){msg=t(e)||e;draw()}}
+async function open_(id){cur=id.id===undefined&&id!==undefined&&typeof id=='object'?{name:'',img:'',src:'',keyless:false}:P.find(p=>p.id==id);K=[];if(cur.id)K=(await api('keys',{id:cur.id})).list;draw()}
+async function save(){const p=keep();try{const j=await api('save',p);cur=j.p;K=(await api('keys',{id:cur.id})).list;msg=t('saved')}catch(e){msg=e}draw()}
+async function rm(){if(!confirm(t('conf')))return;await api('delete',{id:cur.id});cur=null;draw()}
+async function mk(){cur=keep();K=(await api('mkkey',{id:cur.id,n:$('#a').value,unit,qty:$('#q').value})).list;draw()}
+async function rk(k){cur=keep();K=(await api('rmkey',{id:cur.id,key:k})).list;draw()}
+function cp(){navigator.clipboard.writeText($('#ld').textContent);msg=t('copied');cur=keep();draw()}
+draw();
+</script></body></html>
